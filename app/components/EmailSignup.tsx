@@ -18,6 +18,37 @@ const underlineVariants = {
   },
 } as const;
 
+type UnderlinedInputProps = {
+  id: string;
+  label: string;
+  type: "text" | "email";
+  maxLength: number;
+  autoComplete: string;
+  placeholder: string;
+};
+
+function UnderlinedInput({ id, label, ...inputProps }: UnderlinedInputProps) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={id}
+        required
+        {...inputProps}
+        className="peer w-full bg-transparent py-3 text-xl outline-none placeholder:text-black/40 sm:text-2xl"
+      />
+      <motion.span
+        aria-hidden="true"
+        variants={underlineVariants}
+        className="absolute inset-x-0 bottom-0 h-px origin-left bg-black transition-[height,background-color] peer-focus:h-0.5 peer-focus:bg-brand-blue"
+      />
+    </div>
+  );
+}
+
 export function EmailSignup() {
   const [state, formAction, pending] = useActionState(subscribe, initialState);
 
@@ -42,28 +73,32 @@ export function EmailSignup() {
           </h2>
           <form
             action={formAction}
-            className="mt-8 flex w-full flex-col gap-4 sm:flex-row sm:items-end"
+            className="mt-8 flex w-full flex-col gap-4 lg:flex-row lg:items-end"
           >
-            <div className="relative flex-1">
-              <label htmlFor="email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                maxLength={254}
-                autoComplete="email"
-                placeholder="you@example.com"
-                className="peer w-full bg-transparent py-3 text-xl outline-none placeholder:text-black/40 sm:text-2xl"
-              />
-              <motion.span
-                aria-hidden="true"
-                variants={underlineVariants}
-                className="absolute inset-x-0 bottom-0 h-px origin-left bg-black transition-[height,background-color] peer-focus:h-0.5 peer-focus:bg-brand-blue"
-              />
-            </div>
+            <UnderlinedInput
+              id="firstName"
+              label="First name"
+              type="text"
+              maxLength={100}
+              autoComplete="given-name"
+              placeholder="First name"
+            />
+            <UnderlinedInput
+              id="lastName"
+              label="Last name"
+              type="text"
+              maxLength={100}
+              autoComplete="family-name"
+              placeholder="Last name"
+            />
+            <UnderlinedInput
+              id="email"
+              label="Email address"
+              type="email"
+              maxLength={254}
+              autoComplete="email"
+              placeholder="you@example.com"
+            />
             <input
               type="text"
               name="company"

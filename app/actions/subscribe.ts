@@ -7,6 +7,7 @@ export type SubscribeState = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
+const MAX_NAME_LENGTH = 100;
 
 const SUCCESS: SubscribeState = {
   status: "success",
@@ -22,12 +23,22 @@ function isValidEmail(email: string) {
   return email.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.test(email);
 }
 
+function isValidName(name: string) {
+  return name.length > 0 && name.length <= MAX_NAME_LENGTH;
+}
+
 export async function subscribe(
   _previousState: SubscribeState,
   formData: FormData,
 ): Promise<SubscribeState> {
   if (formData.get("company")) {
     return SUCCESS;
+  }
+
+  const firstName = String(formData.get("firstName") ?? "").trim();
+  const lastName = String(formData.get("lastName") ?? "").trim();
+  if (!isValidName(firstName) || !isValidName(lastName)) {
+    return { status: "error", message: "Please enter your first and last name." };
   }
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -48,7 +59,12 @@ export async function subscribe(
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, secret: webhookSecret }),
+      body: JSON.stringify({
+        firstName,
+        lastName,
+        email,
+        secret: webhookSecret,
+      }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
