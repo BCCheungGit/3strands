@@ -2,7 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { planTables } from "@/lib/matching/plan";
-import type { Schedule } from "@/lib/matching/types";
+import { ROUNDS, type Schedule } from "@/lib/matching/types";
 import { generateSeating } from "./actions";
 import { downloadWorkbook, workbookSheets, type Seat } from "./export";
 import {
@@ -21,9 +21,6 @@ import {
 import { readTable } from "./read-file";
 import { AnswerFields, ColumnFields, GuestList, SchedulePreview, Step } from "./steps";
 import { outlineButton } from "./ui";
-
-const ROUND_OPTIONS = [3, 4] as const;
-type Rounds = (typeof ROUND_OPTIONS)[number];
 
 const labelFocusRing =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-blue";
@@ -51,7 +48,6 @@ export function AdminMatcher() {
   const [columnChoices, setColumnChoices] = useState<Partial<ColumnMap>>({});
   const [answerChoices, setAnswerChoices] = useState<AnswerMap>(NO_ANSWERS);
   const [includeChoices, setIncludeChoices] = useState<Record<string, boolean>>({});
-  const [rounds, setRounds] = useState<Rounds>(ROUND_OPTIONS[0]);
   const [result, setResult] = useState<{ schedule: Schedule; seats: Map<string, Seat> } | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -126,7 +122,6 @@ export function AdminMatcher() {
     startTransition(async () => {
       try {
         const response = await generateSeating({
-          rounds,
           participants: included.map((p) => p.participant),
         });
         if (response.status === "ok") setResult({ schedule: response.schedule, seats });
@@ -229,36 +224,8 @@ export function AdminMatcher() {
         </Step>
       )}
 
-      <Step number={nextStep()} title="Rounds">
-        <fieldset className="flex gap-4">
-          <legend className="sr-only">Number of rounds</legend>
-          {ROUND_OPTIONS.map((option) => (
-            <label
-              key={option}
-              className={cn(
-                outlineButton,
-                labelFocusRing,
-                "cursor-pointer has-[:checked]:bg-black has-[:checked]:text-brand-cream",
-              )}
-            >
-              <input
-                type="radio"
-                name="rounds"
-                value={option}
-                checked={rounds === option}
-                onChange={() => {
-                  resetResult();
-                  setRounds(option);
-                }}
-                className="sr-only"
-              />
-              {option}
-            </label>
-          ))}
-        </fieldset>
-      </Step>
-
       <Step number={nextStep()} title="Generate tables">
+        <p className="mb-4 text-lg text-black/60">Seats every ticked guest for {ROUNDS} rounds.</p>
         <button
           type="button"
           disabled={Boolean(blocker) || pending}

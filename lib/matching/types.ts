@@ -1,3 +1,6 @@
+// Every event runs four rounds.
+export const ROUNDS = 4;
+
 export type Gender = "M" | "F";
 
 export type Intent = "meaningful" | "open" | "friends";

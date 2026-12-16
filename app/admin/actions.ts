@@ -10,8 +10,8 @@ export type SeatingResult =
 export async function generateSeating(input: unknown): Promise<SeatingResult> {
   await requireAdmin();
   try {
-    const { participants, rounds } = parseSeatingRequest(input);
-    return { status: "ok", schedule: generateSchedule(participants, { rounds }) };
+    const { participants } = parseSeatingRequest(input);
+    return { status: "ok", schedule: generateSchedule(participants) };
   } catch (error) {
     if (error instanceof MatchingError) return { status: "error", message: error.message };
     throw error;

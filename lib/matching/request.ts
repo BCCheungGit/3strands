@@ -5,7 +5,7 @@ const MAX_PARTICIPANTS = 500;
 const MAX_TEXT = 200;
 const INTENTS: Intent[] = ["meaningful", "open", "friends"];
 
-export type SeatingRequest = { rounds: 3 | 4; participants: Participant[] };
+export type SeatingRequest = { participants: Participant[] };
 
 function fail(message: string): never {
   throw new MatchingError(message);
@@ -52,11 +52,10 @@ function parseParticipant(value: unknown, index: number): Participant {
 // Validates untrusted input from the admin page before it reaches the matcher.
 export function parseSeatingRequest(input: unknown): SeatingRequest {
   if (typeof input !== "object" || input === null) fail("Malformed request.");
-  const { rounds, participants } = input as Record<string, unknown>;
-  if (rounds !== 3 && rounds !== 4) fail("Choose 3 or 4 rounds.");
+  const { participants } = input as Record<string, unknown>;
   if (!Array.isArray(participants)) fail("Malformed request.");
   if (participants.length > MAX_PARTICIPANTS) {
     fail(`At most ${MAX_PARTICIPANTS} guests can be seated at once.`);
   }
-  return { rounds, participants: participants.map(parseParticipant) };
+  return { participants: participants.map(parseParticipant) };
 }
