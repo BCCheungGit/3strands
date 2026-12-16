@@ -2,13 +2,22 @@
 import { Copyright } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import Link from "next/link";
 export function BottomBar() {
   return (
     <nav className="w-full py-20 mt-10 flex items-center justify-center bottom-0 z-20 border-t-1">
       <div className="w-full gap-10 flex px-10 sm:px-20 justify-between items-center">
-        <div className="flex fustat flex-row text-nowrap items-center justify-center gap-1 text-[12px]">
-          <Copyright size={16} />
-          3Strands. 2025
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-6">
+          <div className="flex fustat flex-row text-nowrap items-center justify-center gap-1 text-[12px]">
+            <Copyright size={16} />
+            3Strands. 2025
+          </div>
+          <Link
+            href="/privacy"
+            className="fustat text-nowrap text-[12px] underline-offset-4 hover:underline"
+          >
+            Privacy Policy
+          </Link>
         </div>
         <div className="flex text-nowrap flex-row items-center justify-center gap-2 fustat">
           <a
