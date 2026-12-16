@@ -19,22 +19,21 @@ describe("parseSeatingRequest", () => {
       participants: [{ ...guest, name: "Ana", email: "ana@example.com" }],
       extra: true,
     });
-    expect(parsed).toEqual({ rounds: 3, participants: [guest] });
+    expect(parsed).toEqual({ participants: [guest] });
   });
 
   it.each([
     ["no object", null],
-    ["5 rounds", { rounds: 5, participants: [guest] }],
-    ["participants not a list", { rounds: 3, participants: "lots" }],
-    ["too many guests", { rounds: 3, participants: Array(501).fill(guest) }],
-    ["bad gender", { rounds: 3, participants: [{ ...guest, gender: "X" }] }],
-    ["fractional age", { rounds: 3, participants: [{ ...guest, age: 27.5 }] }],
-    ["reversed range", { rounds: 3, participants: [{ ...guest, ageRanges: [[30, 26]] }] }],
-    ["no ranges", { rounds: 3, participants: [{ ...guest, ageRanges: [] }] }],
-    ["unknown intent", { rounds: 3, participants: [{ ...guest, intent: "fun" }] }],
-    ["long first date", { rounds: 3, participants: [{ ...guest, firstDate: "x".repeat(201) }] }],
-    ["missing social", { rounds: 3, participants: [{ ...guest, outgoing: "yes" }] }],
-    ["long id", { rounds: 3, participants: [{ ...guest, id: "x".repeat(65) }] }],
+    ["participants not a list", { participants: "lots" }],
+    ["too many guests", { participants: Array(501).fill(guest) }],
+    ["bad gender", { participants: [{ ...guest, gender: "X" }] }],
+    ["fractional age", { participants: [{ ...guest, age: 27.5 }] }],
+    ["reversed range", { participants: [{ ...guest, ageRanges: [[30, 26]] }] }],
+    ["no ranges", { participants: [{ ...guest, ageRanges: [] }] }],
+    ["unknown intent", { participants: [{ ...guest, intent: "fun" }] }],
+    ["long first date", { participants: [{ ...guest, firstDate: "x".repeat(201) }] }],
+    ["missing social", { participants: [{ ...guest, outgoing: "yes" }] }],
+    ["long id", { participants: [{ ...guest, id: "x".repeat(65) }] }],
   ])("rejects %s", (_, input) => {
     expect(() => parseSeatingRequest(input)).toThrow(MatchingError);
   });

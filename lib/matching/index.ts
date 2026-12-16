@@ -2,19 +2,15 @@ import "server-only";
 import { solve, type Problem } from "./anneal";
 import { planTables } from "./plan";
 import { ageScore, mixScore, pairScore, WEIGHTS } from "./score";
-import { MatchingError, type Participant, type Schedule, type SeatedTable } from "./types";
+import { MatchingError, ROUNDS, type Participant, type Schedule, type SeatedTable } from "./types";
 
-export { MatchingError };
+export { MatchingError, ROUNDS };
 export type { Participant, Schedule, SeatedTable } from "./types";
 
 export function generateSchedule(
   participants: Participant[],
-  options: { rounds: number; seed?: number },
+  options: { seed?: number } = {},
 ): Schedule {
-  const { rounds } = options;
-  if (!Number.isInteger(rounds) || rounds < 1) {
-    throw new MatchingError("Rounds must be a whole number of at least 1.");
-  }
   const ids = new Set(participants.map((p) => p.id));
   if (ids.size !== participants.length) {
     throw new MatchingError("Every participant needs a unique id.");
@@ -31,7 +27,7 @@ export function generateSchedule(
     }),
   );
   const problem: Problem = {
-    rounds,
+    rounds: ROUNDS,
     shapes,
     counts: [guys.length, girls.length],
     pair,
@@ -48,7 +44,7 @@ export function generateSchedule(
   let farAgeMeetings = 0;
   let total = 0;
   const schedule: SeatedTable[][] = [];
-  for (let round = 0; round < rounds; round++) {
+  for (let round = 0; round < ROUNDS; round++) {
     schedule.push(
       shapes.map((shape, table) => {
         const tableGuys = state.members[0][round][table].map((g) => guys[g]);
@@ -83,14 +79,14 @@ export function generateSchedule(
     farAgeMeetings,
     peopleWithFarAgeMeeting: farAgePeople.size,
   };
-  return { seed, rounds: schedule, stats, warnings: describe(stats, rounds) };
+  return { seed, rounds: schedule, stats, warnings: describe(stats) };
 }
 
-function describe(stats: Schedule["stats"], rounds: number): string[] {
+function describe(stats: Schedule["stats"]): string[] {
   const warnings: string[] = [];
   if (stats.crossRepeats > 0) {
     warnings.push(
-      `${stats.crossRepeats} guy–girl meeting(s) repeat: the group is too small for ${rounds} rounds without repeats.`,
+      `${stats.crossRepeats} guy–girl meeting(s) repeat: the group is too small for ${ROUNDS} rounds without repeats.`,
     );
   }
   if (stats.sameGenderRepeats > 0) {
