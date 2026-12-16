@@ -151,7 +151,7 @@ export function AdminMatcher() {
       <Step number={nextStep()} title="Upload guests">
         <p className="text-lg text-black/60">
           In Google Sheets, open the form responses and choose File → Download → Microsoft Excel or
-          CSV, then choose that file here. It&apos;s read in your browser and isn&apos;t saved.
+          CSV, then choose that file here.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <label className={cn(outlineButton, labelFocusRing, "cursor-pointer")}>
