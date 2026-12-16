@@ -23,54 +23,21 @@ const FORM_HEADERS = [
   "Gender",
 ];
 
-const LUMA_HEADERS = [
-  "api_id",
-  "name",
-  "first_name",
-  "last_name",
-  "email",
-  "phone_number",
-  "created_at",
-  "approval_status",
-  "checked_in_at",
-  "ticket_name",
-  "What is your gender?",
-  "Age",
-  "What is your preferred age range for a match?",
-  "What brought you to this event?",
-  "What is your ideal first date?",
-  "In a social scenario, which is most likely you?",
-];
-
 describe("guessColumns", () => {
-  it("maps the Google Form sheet, finding name-tag letters by their values", () => {
-    const rows = ["A", "B", "C", "AA"].map((label) => [label, ...Array(10).fill("x")]);
-    expect(guessColumns(FORM_HEADERS, rows)).toEqual({
+  it("maps the form responses sheet", () => {
+    expect(guessColumns(FORM_HEADERS)).toEqual({
       name: 2,
-      label: 0,
       gender: 10,
       age: 3,
       ageRange: 4,
       intent: 5,
       firstDate: 6,
       social: 8,
-      status: null,
     });
   });
 
-  it("maps a Luma guest export", () => {
-    const rows = [Array(LUMA_HEADERS.length).fill("x")];
-    expect(guessColumns(LUMA_HEADERS, rows)).toEqual({
-      name: 1,
-      label: null,
-      gender: 10,
-      age: 11,
-      ageRange: 12,
-      intent: 13,
-      firstDate: 14,
-      social: 15,
-      status: 7,
-    });
+  it("leaves a field unmatched when no header fits", () => {
+    expect(guessColumns(["Timestamp", "Name"]).gender).toBeNull();
   });
 });
 
@@ -108,31 +75,29 @@ describe("parseAgeRanges", () => {
 describe("buildPeople", () => {
   const columns: ColumnMap = {
     name: 0,
-    label: null,
     gender: 1,
     age: 2,
     ageRange: 3,
     intent: 4,
     firstDate: 5,
     social: 6,
-    status: 7,
   };
   const answers: AnswerMap = {
     gender: { Male: "M", Female: "F" },
     intent: { Meaningful: "meaningful", Open: "open" },
     social: { Out: "outgoing", Quiet: "quiet" },
   };
+  const row = (name: string, age = "27") => [name, "Female", age, "26-29", "Open", "Cafe", "Out"];
 
   it("builds participants and keeps names out of them", () => {
     const [ana] = buildPeople(
-      [["Ana", "Female", "27", "26-29, 30-35", "Open", "Cafe", "Out", "approved"]],
+      [["Ana", "Female", "27", "26-29, 30-35", "Open", "Cafe", "Out"]],
       columns,
       answers,
     );
     expect(ana).toEqual({
       id: "r1",
       name: "Ana",
-      label: "",
       includedByDefault: true,
       note: null,
       participant: {
@@ -147,21 +112,28 @@ describe("buildPeople", () => {
     });
   });
 
-  it("explains rows it can't seat and unticks declined guests", () => {
-    const [missing, declined] = buildPeople(
-      [
-        ["Bo", "Other", "", "", "Open", "", "Out", "approved"],
-        ["Cy", "Male", "30", "30-35", "Meaningful", "Cafe", "Quiet", "declined"],
-      ],
-      columns,
-      answers,
-    );
+  it("explains rows it can't seat", () => {
+    const [missing] = buildPeople([["Bo", "Other", "", "", "Open", "", "Out"]], columns, answers);
     expect(missing.participant).toBeNull();
+    expect(missing.includedByDefault).toBe(false);
     expect(missing.note).toBe(
       "Can't seat: no gender, no valid age, no preferred age range, no first-date answer",
     );
-    expect(declined.participant).not.toBeNull();
-    expect(declined.includedByDefault).toBe(false);
-    expect(declined.note).toBe("Status: declined");
+  });
+
+  it("keeps the latest row of a repeated name ticked and unticks the earlier ones", () => {
+    const people = buildPeople([row("Ana Lee"), row("Bo"), row(" ana  LEE ")], columns, answers);
+    expect(people.map((p) => [p.includedByDefault, p.note])).toEqual([
+      [false, "Possible duplicate: a later row has the same name"],
+      [true, null],
+      [true, "Another row has the same name"],
+    ]);
+  });
+
+  it("keeps the earlier row when the later one can't be seated", () => {
+    const [first, second] = buildPeople([row("Ana"), row("Ana", "")], columns, answers);
+    expect(first.includedByDefault).toBe(true);
+    expect(first.note).toBeNull();
+    expect(second.participant).toBeNull();
   });
 });

@@ -18,54 +18,41 @@ const schedule: Schedule = {
   ],
 };
 
-function seats(withLabels: boolean): Map<string, Seat> {
-  const people: [string, string, string, "M" | "F"][] = [
-    ["g1", "B", "Ben", "M"],
-    ["g2", "AA", "Cal", "M"],
-    ["g3", "C", "Dev", "M"],
-    ["f1", "A", "Ana", "F"],
-    ["f2", "D", "Eve", "F"],
-    ["f3", "Z", "Fay", "F"],
-    ["f4", "E", "Gia", "F"],
-  ];
-  return new Map(
-    people.map(([id, label, name, gender]) => [id, { label: withLabels ? label : "", name, gender }]),
-  );
-}
+const seats = new Map<string, Seat>([
+  ["g1", { name: "Ben", gender: "M" }],
+  ["g2", { name: "Cal", gender: "M" }],
+  ["g3", { name: "Dev", gender: "M" }],
+  ["f1", { name: "Ana", gender: "F" }],
+  ["f2", { name: "Eve", gender: "F" }],
+  ["f3", { name: "Fay", gender: "F" }],
+  ["f4", { name: "Gia", gender: "F" }],
+]);
 
 const values = (rows: unknown[][]) =>
   rows.map((row) => row.map((cell) => (typeof cell === "object" && cell ? (cell as { value: unknown }).value : cell)));
 
 describe("workbookSheets", () => {
   it("writes one sheet per round plus a by-person sheet", () => {
-    const sheets = workbookSheets(schedule, seats(true));
+    const sheets = workbookSheets(schedule, seats);
     expect(sheets.map((s) => s.sheet)).toEqual(["Round 1", "Round 2", "By person"]);
     expect(sheets.every((s) => s.stickyRowsCount === 1)).toBe(true);
     expect(values(sheets[0].data)).toEqual([
-      ["Table", "Label", "Name", "Gender"],
-      [1, "B", "Ben", "Guy"],
-      [1, "AA", "Cal", "Guy"],
-      [1, "A", "Ana", "Girl"],
-      [1, "D", "Eve", "Girl"],
-      [2, "C", "Dev", "Guy"],
-      [2, "Z", "Fay", "Girl"],
-      [2, "E", "Gia", "Girl"],
+      ["Table", "Name", "Gender"],
+      [1, "Ben", "Guy"],
+      [1, "Cal", "Guy"],
+      [1, "Ana", "Girl"],
+      [1, "Eve", "Girl"],
+      [2, "Dev", "Guy"],
+      [2, "Fay", "Girl"],
+      [2, "Gia", "Girl"],
     ]);
   });
 
-  it("lists each guest's tables by label order A…Z, AA", () => {
-    const byPerson = values(workbookSheets(schedule, seats(true))[2].data);
-    expect(byPerson[0]).toEqual(["Label", "Name", "Gender", "Round 1", "Round 2"]);
-    expect(byPerson.slice(1).map((row) => row[0])).toEqual(["A", "B", "C", "D", "E", "Z", "AA"]);
-    expect(byPerson[1]).toEqual(["A", "Ana", "Girl", 1, 1]);
-    expect(byPerson[7]).toEqual(["AA", "Cal", "Guy", 1, 2]);
-  });
-
-  it("drops the label column when there are no labels", () => {
-    const sheets = workbookSheets(schedule, seats(false));
-    expect(values(sheets[0].data)[0]).toEqual(["Table", "Name", "Gender"]);
-    expect(values(sheets[2].data).slice(1).map((row) => row[0])).toEqual([
-      "Ana", "Ben", "Cal", "Dev", "Eve", "Fay", "Gia",
-    ]);
+  it("lists each guest's tables, sorted by name", () => {
+    const byPerson = values(workbookSheets(schedule, seats)[2].data);
+    expect(byPerson[0]).toEqual(["Name", "Gender", "Round 1", "Round 2"]);
+    expect(byPerson.slice(1).map((row) => row[0])).toEqual(["Ana", "Ben", "Cal", "Dev", "Eve", "Fay", "Gia"]);
+    expect(byPerson[1]).toEqual(["Ana", "Girl", 1, 1]);
+    expect(byPerson[3]).toEqual(["Cal", "Guy", 1, 2]);
   });
 });

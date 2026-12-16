@@ -56,7 +56,7 @@ export function AdminMatcher() {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const guessed = useMemo(() => upload && guessColumns(upload.headers, upload.rows), [upload]);
+  const guessed = useMemo(() => upload && guessColumns(upload.headers), [upload]);
   const columns: ColumnMap | null = guessed && { ...guessed, ...columnChoices };
 
   const answerValues = Object.fromEntries(
@@ -82,7 +82,7 @@ export function AdminMatcher() {
   const plan = describePlan(guys, included.length - guys);
   const unseatable = people.filter((p) => !p.participant).length;
 
-  const missingColumns = !columns || FIELDS.some((f) => f.required && columns[f.key] === null);
+  const missingColumns = !columns || FIELDS.some((f) => columns[f.key] === null);
   const unmatchedAnswers = ANSWER_FIELDS.some((field) =>
     answerValues[field].some((value) => !answers[field][value]),
   );
@@ -120,7 +120,7 @@ export function AdminMatcher() {
 
   function generate() {
     const seats = new Map(
-      included.map((p) => [p.id, { name: p.name, label: p.label, gender: p.participant!.gender }]),
+      included.map((p) => [p.id, { name: p.name, gender: p.participant!.gender }]),
     );
     resetResult();
     startTransition(async () => {
@@ -150,8 +150,8 @@ export function AdminMatcher() {
     <div className="mt-12 flex flex-col gap-12">
       <Step number={nextStep()} title="Upload guests">
         <p className="text-lg text-black/60">
-          Export the guest list from Luma (or the responses sheet) as CSV or Excel, then choose it
-          here. The file is read in your browser and isn&apos;t saved.
+          In Google Sheets, open the form responses and choose File → Download → Microsoft Excel or
+          CSV, then choose that file here. It&apos;s read in your browser and isn&apos;t saved.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <label className={cn(outlineButton, labelFocusRing, "cursor-pointer")}>
@@ -172,6 +172,10 @@ export function AdminMatcher() {
 
       {upload && columns && (
         <Step number={nextStep()} title="Match columns">
+          <p className="mb-6 text-lg text-black/60">
+            Tell the matcher which column of your sheet holds each answer. It&apos;s guessed from
+            the column titles; change any that are wrong.
+          </p>
           <ColumnFields
             headers={upload.headers}
             columns={columns}
@@ -186,6 +190,10 @@ export function AdminMatcher() {
 
       {upload && ANSWER_FIELDS.some((field) => answerValues[field].length > 0) && (
         <Step number={nextStep()} title="Match answers">
+          <p className="mb-6 text-lg text-black/60">
+            Every different answer in your sheet is listed on the left. Pick what each one means on
+            the right so guests can be compared. These are guessed too; check them.
+          </p>
           <AnswerFields
             values={answerValues}
             answers={answers}

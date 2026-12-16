@@ -50,12 +50,9 @@ export function ColumnFields({
 }) {
   return (
     <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-      {FIELDS.map(({ key, title, required }) => (
+      {FIELDS.map(({ key, title }) => (
         <label key={key} className="flex flex-col gap-1">
-          <span className="text-lg">
-            {title}
-            {!required && <span className="text-black/60"> (optional)</span>}
-          </span>
+          <span className="text-lg">{title}</span>
           <select
             className={selectClass}
             value={columns[key] ?? ""}
@@ -63,16 +60,14 @@ export function ColumnFields({
               onChange(key, event.target.value === "" ? null : Number(event.target.value))
             }
           >
-            <option value="">{required ? "Choose a column…" : "None"}</option>
+            <option value="">Choose a column…</option>
             {headers.map((header, index) => (
               <option key={index} value={index}>
                 {header || `Column ${index + 1}`}
               </option>
             ))}
           </select>
-          {required && columns[key] === null && (
-            <span className="text-base text-red-700">Required</span>
-          )}
+          {columns[key] === null && <span className="text-base text-red-700">Required</span>}
         </label>
       ))}
     </div>
@@ -141,7 +136,6 @@ export function GuestList({
             />
             <span className="flex flex-col">
               <span className="text-lg">
-                {person.label && <span className="text-black/60">{person.label} · </span>}
                 {person.name}
                 {person.participant && (
                   <span className="text-black/60">
@@ -157,10 +151,6 @@ export function GuestList({
       ))}
     </ul>
   );
-}
-
-function seatName(seat: Seat): string {
-  return seat.label ? `${seat.label} · ${seat.name}` : seat.name;
 }
 
 export function SchedulePreview({
@@ -189,7 +179,7 @@ export function SchedulePreview({
                 <ul className="mt-2 text-lg">
                   {[...table.guys, ...table.girls].map((id) => {
                     const seat = seats.get(id);
-                    return <li key={id}>{seat ? seatName(seat) : id}</li>;
+                    return <li key={id}>{seat?.name ?? id}</li>;
                   })}
                 </ul>
               </div>
