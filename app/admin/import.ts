@@ -1,28 +1,17 @@
 import type { Intent, Participant } from "@/lib/matching/types";
 
-export type Field =
-  | "name"
-  | "label"
-  | "gender"
-  | "age"
-  | "ageRange"
-  | "intent"
-  | "firstDate"
-  | "social"
-  | "status";
+export type Field = "name" | "gender" | "age" | "ageRange" | "intent" | "firstDate" | "social";
 
 export type ColumnMap = Record<Field, number | null>;
 
-export const FIELDS: { key: Field; title: string; required: boolean }[] = [
-  { key: "name", title: "Name", required: true },
-  { key: "label", title: "Name-tag label", required: false },
-  { key: "gender", title: "Gender", required: true },
-  { key: "age", title: "Age", required: true },
-  { key: "ageRange", title: "Preferred age range", required: true },
-  { key: "intent", title: "What brought you", required: true },
-  { key: "firstDate", title: "Ideal first date", required: true },
-  { key: "social", title: "Social scenario", required: true },
-  { key: "status", title: "Registration status", required: false },
+export const FIELDS: { key: Field; title: string }[] = [
+  { key: "name", title: "Name" },
+  { key: "gender", title: "Gender" },
+  { key: "age", title: "Age" },
+  { key: "ageRange", title: "Preferred age range" },
+  { key: "intent", title: "What brought you" },
+  { key: "firstDate", title: "Ideal first date" },
+  { key: "social", title: "Social scenario" },
 ];
 
 export const ANSWER_FIELDS = ["gender", "intent", "social"] as const;
@@ -58,23 +47,15 @@ export function normalize(text: string): string {
 
 const HEADER_RULES: Record<Field, (header: string) => boolean> = {
   name: (h) => h === "name" || h === "full name" || h === "your name",
-  label: (h) => /\blabel\b|\bname tag\b/.test(h),
   gender: (h) => /\bgender\b|\bsex\b/.test(h),
   age: (h) => /\bage\b/.test(h) && !/range|prefer/.test(h),
   ageRange: (h) => /\bage\b/.test(h) && /range|prefer/.test(h),
   intent: (h) => /brought you|what brings you|looking for/.test(h),
   firstDate: (h) => h.includes("first date"),
   social: (h) => h.includes("social"),
-  status: (h) => /\bapproval\b|^status$/.test(h),
 };
 
-// Name-tag letters like A, B, …, AA: the old form sheet had them in an unnamed column.
-function looksLikeLabels(rows: string[][], column: number): boolean {
-  const values = rows.map((row) => row[column] ?? "").filter(Boolean);
-  return values.length >= rows.length * 0.8 && values.every((v) => /^[A-Z]{1,3}$/.test(v));
-}
-
-export function guessColumns(headers: string[], rows: string[][]): ColumnMap {
+export function guessColumns(headers: string[]): ColumnMap {
   const normalized = headers.map(normalize);
   const taken = new Set<number>();
   const map = {} as ColumnMap;
@@ -82,10 +63,6 @@ export function guessColumns(headers: string[], rows: string[][]): ColumnMap {
     const index = normalized.findIndex((h, i) => !taken.has(i) && HEADER_RULES[key](h));
     map[key] = index >= 0 ? index : null;
     if (index >= 0) taken.add(index);
-  }
-  if (map.label === null) {
-    const index = headers.findIndex((_, i) => !taken.has(i) && looksLikeLabels(rows, i));
-    if (index >= 0) map.label = index;
   }
   return map;
 }
@@ -121,58 +98,89 @@ export function parseAgeRanges(text: string): [number, number][] {
   return ranges.filter(([low, high]) => low <= high);
 }
 
-const SEATED_STATUSES = /approved|going|checked in|registered|accepted/;
-
 export type ImportedPerson = {
   id: string;
   name: string;
-  label: string;
   participant: Participant | null;
   includedByDefault: boolean;
   note: string | null;
 };
 
 export function buildPeople(rows: string[][], columns: ColumnMap, answers: AnswerMap): ImportedPerson[] {
-  const cell = (row: string[], field: Field) => {
+  return markDuplicates(rows.map((row, index) => buildPerson(row, index, columns, answers)));
+}
+
+function buildPerson(
+  row: string[],
+  index: number,
+  columns: ColumnMap,
+  answers: AnswerMap,
+): ImportedPerson {
+  const cell = (field: Field) => {
     const column = columns[field];
     return column === null ? "" : (row[column] ?? "").trim();
   };
-  return rows.map((row, index) => {
-    const problems: string[] = [];
-    const gender = answers.gender[cell(row, "gender")];
-    if (gender !== "M" && gender !== "F") problems.push("no gender");
-    const ageText = cell(row, "age");
-    const age = /^\d{1,3}$/.test(ageText) ? Number(ageText) : NaN;
-    if (!(age >= 16 && age <= 99)) problems.push("no valid age");
-    const ageRanges = parseAgeRanges(cell(row, "ageRange"));
-    if (ageRanges.length === 0) problems.push("no preferred age range");
-    const intent = answers.intent[cell(row, "intent")] as Intent | undefined;
-    if (!intent) problems.push("no answer for what brought them");
-    const firstDate = cell(row, "firstDate");
-    if (!firstDate) problems.push("no first-date answer");
-    const social = answers.social[cell(row, "social")];
-    if (!social) problems.push("no social-scenario answer");
+  const problems: string[] = [];
+  const gender = answers.gender[cell("gender")];
+  if (gender !== "M" && gender !== "F") problems.push("no gender");
+  const ageText = cell("age");
+  const age = /^\d{1,3}$/.test(ageText) ? Number(ageText) : NaN;
+  if (!(age >= 16 && age <= 99)) problems.push("no valid age");
+  const ageRanges = parseAgeRanges(cell("ageRange"));
+  if (ageRanges.length === 0) problems.push("no preferred age range");
+  const intent = answers.intent[cell("intent")] as Intent | undefined;
+  if (!intent) problems.push("no answer for what brought them");
+  const firstDate = cell("firstDate");
+  if (!firstDate) problems.push("no first-date answer");
+  const social = answers.social[cell("social")];
+  if (!social) problems.push("no social-scenario answer");
 
-    const id = `r${index + 1}`;
-    const base = { id, name: cell(row, "name") || "(no name)", label: cell(row, "label") };
-    if (problems.length > 0) {
-      return { ...base, participant: null, includedByDefault: false, note: `Can't seat: ${problems.join(", ")}` };
-    }
-    const status = normalize(cell(row, "status"));
-    const seated = columns.status === null || status === "" || SEATED_STATUSES.test(status);
-    return {
-      ...base,
-      participant: {
-        id,
-        gender: gender as "M" | "F",
-        age,
-        ageRanges,
-        intent: intent as Intent,
-        firstDate,
-        outgoing: social === "outgoing",
-      },
-      includedByDefault: seated,
-      note: seated ? null : `Status: ${cell(row, "status")}`,
-    };
+  const id = `r${index + 1}`;
+  const name = cell("name") || "(no name)";
+  if (problems.length > 0) {
+    return { id, name, participant: null, includedByDefault: false, note: `Can't seat: ${problems.join(", ")}` };
+  }
+  return {
+    id,
+    name,
+    participant: {
+      id,
+      gender: gender as "M" | "F",
+      age,
+      ageRanges,
+      intent: intent as Intent,
+      firstDate,
+      outgoing: social === "outgoing",
+    },
+    includedByDefault: true,
+    note: null,
+  };
+}
+
+// Same name twice is probably a resubmission, which usually corrects the earlier answers:
+// the latest complete row stays ticked and the others start unticked. Different people can
+// share a name, so these are only defaults.
+function markDuplicates(people: ImportedPerson[]): ImportedPerson[] {
+  const byName = new Map<string, number[]>();
+  people.forEach((person, index) => {
+    if (!person.participant) return;
+    const key = normalize(person.name);
+    byName.set(key, [...(byName.get(key) ?? []), index]);
   });
+  const marked = people.slice();
+  for (const indexes of byName.values()) {
+    if (indexes.length < 2) continue;
+    const keep = indexes[indexes.length - 1];
+    for (const index of indexes) {
+      marked[index] =
+        index === keep
+          ? { ...marked[index], note: "Another row has the same name" }
+          : {
+              ...marked[index],
+              includedByDefault: false,
+              note: "Possible duplicate: a later row has the same name",
+            };
+    }
+  }
+  return marked;
 }
